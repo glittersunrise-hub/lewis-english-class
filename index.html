@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lewis 英文課</title>
+<style>
+  :root {
+    --primary: #2563eb;
+    --primary-dark: #1d4ed8;
+    --accent: #7c3aed;
+    --success: #16a34a;
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --tag-bg: #eff6ff;
+    --tag-color: #1d4ed8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* NAV */
+  header { background: var(--primary); color: white; padding: 0 24px; display: flex; align-items: center; gap: 16px; height: 60px; box-shadow: 0 2px 8px rgba(0,0,0,.2); position: sticky; top: 0; z-index: 100; }
+  header h1 { font-size: 1.2rem; font-weight: 700; letter-spacing: .5px; white-space: nowrap; }
+  nav { display: flex; gap: 4px; margin-left: auto; }
+  nav button { background: transparent; border: none; color: rgba(255,255,255,.75); padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: .9rem; font-weight: 500; transition: all .2s; }
+  nav button:hover, nav button.active { background: rgba(255,255,255,.2); color: white; }
+
+  /* SECTIONS */
+  .section { display: none; max-width: 1100px; margin: 0 auto; padding: 32px 20px 60px; }
+  .section.visible { display: block; }
+
+  /* HERO */
+  .hero { background: linear-gradient(135deg, #1e40af 0%, #7c3aed 100%); color: white; padding: 48px 32px; border-radius: 16px; margin-bottom: 32px; }
+  .hero h2 { font-size: 1.8rem; margin-bottom: 8px; }
+  .hero p { opacity: .85; font-size: 1rem; line-height: 1.6; }
+  .stats { display: flex; gap: 24px; margin-top: 24px; flex-wrap: wrap; }
+  .stat { text-align: center; }
+  .stat .num { font-size: 2rem; font-weight: 700; }
+  .stat .lbl { font-size: .8rem; opacity: .8; margin-top: 2px; }
+
+  /* LESSON SELECTOR */
+  .lesson-tabs { display: flex; gap: 8px; margin-bottom: 24px; flex-wrap: wrap; }
+  .lesson-tab { padding: 8px 20px; border-radius: 20px; border: 2px solid var(--border); background: white; cursor: pointer; font-size: .9rem; font-weight: 500; color: var(--muted); transition: all .2s; }
+  .lesson-tab:hover { border-color: var(--primary); color: var(--primary); }
+  .lesson-tab.active { background: var(--primary); border-color: var(--primary); color: white; }
+
+  /* CONTROLS */
+  .controls { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
+  .controls label { font-size: .9rem; color: var(--muted); font-weight: 500; }
+  .toggle-btn { padding: 7px 16px; border-radius: 8px; border: 1.5px solid var(--border); background: white; cursor: pointer; font-size: .85rem; font-weight: 500; transition: all .2s; }
+  .toggle-btn.on { background: var(--accent); border-color: var(--accent); color: white; }
+  .search-box { padding: 8px 14px; border: 1.5px solid var(--border); border-radius: 8px; font-size: .9rem; width: 220px; outline: none; transition: border .2s; }
+  .search-box:focus { border-color: var(--primary); }
+  .view-toggle { display: flex; border: 1.5px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .view-toggle button { padding: 7px 14px; border: none; background: white; cursor: pointer; font-size: .85rem; color: var(--muted); transition: all .2s; }
+  .view-toggle button.active { background: var(--primary); color: white; }
+
+  /* VOCAB GRID */
+  .vocab-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+  .vocab-grid.list-mode { grid-template-columns: 1fr; }
+
+  /* FLASHCARD */
+  .card-wrap { perspective: 1000px; height: 160px; cursor: pointer; }
+  .list-mode .card-wrap { height: auto; }
+  .card-inner { position: relative; width: 100%; height: 100%; transition: transform .45s; transform-style: preserve-3d; }
+  .card-wrap.flipped .card-inner { transform: rotateY(180deg); }
+  .card-front, .card-back { position: absolute; width: 100%; height: 100%; backface-visibility: hidden; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; justify-content: center; box-shadow: 0 2px 8px rgba(0,0,0,.07); }
+  .card-front { background: white; border: 1.5px solid var(--border); }
+  .card-back { background: linear-gradient(135deg, #1e40af, #4f46e5); color: white; transform: rotateY(180deg); }
+  .card-en { font-size: 1rem; font-weight: 600; line-height: 1.4; margin-bottom: 8px; }
+  .card-ex { font-size: .8rem; color: var(--muted); line-height: 1.5; font-style: italic; }
+  .card-cn-big { font-size: 1.05rem; font-weight: 600; margin-bottom: 6px; }
+  .card-cn-ex { font-size: .8rem; opacity: .85; line-height: 1.5; }
+  .card-num { position: absolute; top: 10px; right: 12px; font-size: .75rem; color: var(--muted); font-weight: 600; }
+  .card-tag { display: inline-block; font-size: .7rem; padding: 2px 8px; border-radius: 20px; background: var(--tag-bg); color: var(--tag-color); font-weight: 600; margin-bottom: 8px; }
+
+  /* LIST ROW */
+  .list-mode .card-wrap { perspective: none; height: auto; }
+  .list-mode .card-inner { position: static; transform: none !important; transform-style: flat; display: flex; flex-direction: row; align-items: stretch; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.07); overflow: hidden; }
+  .list-mode .card-front, .list-mode .card-back { position: static; backface-visibility: visible; transform: none; flex: 1; border-radius: 0; height: auto; min-height: 80px; }
+  .list-mode .card-back { transform: none; }
+  .list-mode .card-num { position: static; margin-left: auto; }
+
+  /* PROGRESS BAR */
+  .progress-bar { height: 6px; background: var(--border); border-radius: 3px; margin-bottom: 20px; overflow: hidden; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--primary), var(--accent)); border-radius: 3px; transition: width .3s; }
+  .progress-text { font-size: .85rem; color: var(--muted); margin-bottom: 6px; }
+
+  /* READING */
+  .reading-nav { display: flex; gap: 8px; margin-bottom: 28px; flex-wrap: wrap; }
+  .reading-tab { padding: 8px 18px; border-radius: 20px; border: 2px solid var(--border); background: white; cursor: pointer; font-size: .88rem; font-weight: 500; color: var(--muted); transition: all .2s; }
+  .reading-tab:hover { border-color: var(--accent); color: var(--accent); }
+  .reading-tab.active { background: var(--accent); border-color: var(--accent); color: white; }
+
+  .article { background: white; border-radius: 16px; padding: 40px 48px; box-shadow: 0 2px 12px rgba(0,0,0,.06); display: none; max-width: 780px; margin: 0 auto; }
+  .article.visible { display: block; }
+  .article h2 { font-size: 1.5rem; line-height: 1.4; margin-bottom: 8px; color: var(--text); }
+  .article .meta { font-size: .85rem; color: var(--muted); margin-bottom: 28px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
+  .article p { line-height: 1.8; margin-bottom: 16px; font-size: .97rem; color: #334155; }
+  .article h3 { font-size: 1.1rem; font-weight: 700; margin: 28px 0 12px; color: var(--primary); }
+  .article h4 { font-size: 1rem; font-weight: 600; margin: 20px 0 8px; color: var(--text); }
+  .article ul { margin: 0 0 16px 20px; }
+  .article li { line-height: 1.8; font-size: .97rem; color: #334155; margin-bottom: 4px; }
+  .bilingual-block { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 20px 0; padding: 20px; background: #f8fafc; border-radius: 10px; border-left: 4px solid var(--accent); }
+  .bilingual-block .en { font-size: .92rem; color: var(--text); line-height: 1.7; }
+  .bilingual-block .zh { font-size: .88rem; color: var(--muted); line-height: 1.7; }
+  .highlight-box { background: linear-gradient(135deg, #eff6ff, #f5f3ff); border: 1.5px solid #c7d2fe; border-radius: 10px; padding: 20px 24px; margin: 20px 0; }
+  .highlight-box p { margin-bottom: 0; }
+
+  /* GLOSSARY */
+  .glossary-entry { border-bottom: 1px solid var(--border); padding: 20px 0; }
+  .glossary-entry:last-child { border-bottom: none; }
+  .glossary-term { font-size: 1rem; font-weight: 700; color: var(--primary); margin-bottom: 8px; }
+  .glossary-def { font-size: .9rem; line-height: 1.7; color: #334155; }
+  .glossary-source { font-size: .78rem; color: var(--muted); margin-top: 6px; font-style: italic; }
+  .glossary-letter { font-size: 1.4rem; font-weight: 800; color: var(--accent); padding: 16px 0 8px; border-bottom: 2px solid var(--accent); margin: 20px 0 4px; display: inline-block; min-width: 32px; text-align: center; }
+
+  /* DISCUSSION */
+  .q-card { background: white; border-radius: 12px; padding: 24px; box-shadow: 0 2px 8px rgba(0,0,0,.07); margin-bottom: 16px; border-left: 4px solid var(--accent); }
+  .q-card p { font-size: .97rem; line-height: 1.7; color: var(--text); }
+  .q-num { font-size: .75rem; font-weight: 700; color: var(--accent); margin-bottom: 8px; letter-spacing: .5px; text-transform: uppercase; }
+  .q-card textarea { width: 100%; margin-top: 14px; padding: 12px; border: 1.5px solid var(--border); border-radius: 8px; font-size: .9rem; font-family: inherit; resize: vertical; min-height: 80px; outline: none; transition: border .2s; color: var(--text); }
+  .q-card textarea:focus { border-color: var(--accent); }
+
+  /* WEALTH CARDS */
+  .wealth-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; margin: 24px 0; }
+  .wealth-card { border-radius: 12px; padding: 24px; color: white; }
+  .wealth-card h4 { font-size: .9rem; opacity: .9; margin-bottom: 4px; }
+  .wealth-card h3 { font-size: 1.1rem; font-weight: 700; margin-bottom: 12px; }
+  .wealth-card p { font-size: .82rem; opacity: .9; line-height: 1.6; }
+  .wealth-card .zh { font-size: .78rem; opacity: .75; margin-top: 6px; }
+  .w1 { background: linear-gradient(135deg, #0ea5e9, #0284c7); }
+  .w2 { background: linear-gradient(135deg, #8b5cf6, #6d28d9); }
+  .w3 { background: linear-gradient(135deg, #f59e0b, #d97706); }
+  .w4 { background: linear-gradient(135deg, #10b981, #059669); }
+  .w5 { background: linear-gradient(135deg, #ef4444, #dc2626); }
+
+  /* RESPONSIVE */
+  @media (max-width: 640px) {
+    .article { padding: 24px 20px; }
+    .bilingual-block { grid-template-columns: 1fr; }
+    header h1 { font-size: 1rem; }
+    nav button { padding: 6px 10px; font-size: .8rem; }
+    .hero h2 { font-size: 1.4rem; }
+    .stats { gap: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📚 Lewis 英文課</h1>
+  <nav>
+    <button class="active" onclick="showSection('home')">Home</button>
+    <button onclick="showSection('vocab')">Vocabulary</button>
+    <button onclick="showSection('reading')">Reading</button>
+    <button onclick="showSection('discussion')">Discussion</button>
+  </nav>
+</header>
+
+<!-- HOME -->
+<div id="home" class="section visible">
+  <div class="hero">
+    <h2>Welcome to Lewis 英文課 🎯</h2>
+    <p>Your personal English learning hub. Vocabulary flashcards, business reading, and discussion practice — all in one place.</p>
+    <div class="stats">
+      <div class="stat"><div class="num">71</div><div class="lbl">Vocabulary Words</div></div>
+      <div class="stat"><div class="num">3</div><div class="lbl">Lessons</div></div>
+      <div class="stat"><div class="num">4</div><div class="lbl">Reading Articles</div></div>
+      <div class="stat"><div class="num">7</div><div class="lbl">Discussion Questions</div></div>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;margin-top:8px;">
+    <div style="background:white;border-radius:14px;padding:28px;box-shadow:0 2px 8px rgba(0,0,0,.07);cursor:pointer;border:2px solid transparent;transition:border .2s;" onclick="showSection('vocab')" onmouseover="this.style.borderColor='#2563eb'" onmouseout="this.style.borderColor='transparent'">
+      <div style="font-size:2rem;margin-bottom:12px;">🃏</div>
+      <h3 style="font-size:1rem;margin-bottom:6px;">Vocabulary Flashcards</h3>
+      <p style="font-size:.85rem;color:#64748b;line-height:1.6;">3 lessons covering business, health, travel, and workplace vocabulary with bilingual examples.</p>
+    </div>
+    <div style="background:white;border-radius:14px;padding:28px;box-shadow:0 2px 8px rgba(0,0,0,.07);cursor:pointer;border:2px solid transparent;transition:border .2s;" onclick="showSection('reading')" onmouseover="this.style.borderColor='#7c3aed'" onmouseout="this.style.borderColor='transparent'">
+      <div style="font-size:2rem;margin-bottom:12px;">📖</div>
+      <h3 style="font-size:1rem;margin-bottom:6px;">Reading Articles</h3>
+      <p style="font-size:.85rem;color:#64748b;line-height:1.6;">HBR articles on decision making and strategy, plus The 5 Types of Wealth summary.</p>
+    </div>
+    <div style="background:white;border-radius:14px;padding:28px;box-shadow:0 2px 8px rgba(0,0,0,.07);cursor:pointer;border:2px solid transparent;transition:border .2s;" onclick="showSection('discussion')" onmouseover="this.style.borderColor='#16a34a'" onmouseout="this.style.borderColor='transparent'">
+      <div style="font-size:2rem;margin-bottom:12px;">💬</div>
+      <h3 style="font-size:1rem;margin-bottom:6px;">Discussion Practice</h3>
+      <p style="font-size:.85rem;color:#64748b;line-height:1.6;">Food & Beverage industry discussion questions based on Blue Ocean and disruption strategy.</p>
+    </div>
+  </div>
+</div>
+
+<!-- VOCABULARY -->
+<div id="vocab" class="section">
+  <h2 style="margin-bottom:20px;font-size:1.4rem;">Vocabulary</h2>
+  <div class="lesson-tabs">
+    <button class="lesson-tab active" onclick="setLesson(0, this)">Nov 5, 2025 · Business &amp; Workplace</button>
+    <button class="lesson-tab" onclick="setLesson(1, this)">Nov 19, 2025 · Work &amp; Growth</button>
+    <button class="lesson-tab" onclick="setLesson(2, this)">Jan 21, 2026 · Health &amp; Travel</button>
+  </div>
+
+  <div class="controls">
+    <input class="search-box" type="text" placeholder="Search words..." oninput="filterCards(this.value)">
+    <button class="toggle-btn" id="cnToggle" onclick="toggleChinese(this)">🇹🇼 Show Chinese</button>
+    <button class="toggle-btn" id="flipAllBtn" onclick="flipAll()">↩ Flip All</button>
+    <div class="view-toggle">
+      <button class="active" id="gridBtn" onclick="setView('grid')">Grid</button>
+      <button id="listBtn" onclick="setView('list')">List</button>
+    </div>
+  </div>
+
+  <div class="progress-text" id="progressText">25 words in this lesson</div>
+  <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+
+  <div class="vocab-grid" id="vocabGrid"></div>
+</div>
+
+<!-- READING -->
+<div id="reading" class="section">
+  <h2 style="margin-bottom:20px;font-size:1.4rem;">Reading</h2>
+  <div class="reading-nav">
+    <button class="reading-tab active" onclick="setArticle(0, this)">Decision Making</button>
+    <button class="reading-tab" onclick="setArticle(1, this)">Strategy Glossary</button>
+    <button class="reading-tab" onclick="setArticle(2, this)">5 Types of Wealth</button>
+    <button class="reading-tab" onclick="setArticle(3, this)">F&amp;B Discussion</button>
+  </div>
+
+  <!-- ARTICLE 0: Decision Making -->
+  <div class="article visible" id="article-0">
+    <h2>In Uncertain Times, Ask These Questions Before You Make a Decision</h2>
+    <div class="meta">Cheryl Strauss Einhorn · Harvard Business Review · May 2025</div>
+    <p>Amid geopolitical instability, climate shocks, AI disruption, and more, today's leaders aren't navigating the occasional crisis—they're operating in a state of <strong>perma-crisis</strong>.</p>
+    <p>When the landscape keeps shifting, decisions that rely on old assumptions can quickly become outdated. What worked last time may no longer fit.</p>
+    <p>In this moment, asking the right questions is one of the most powerful actions a leader can take. Good questions don't just help you find answers—they open up your thinking and help you see your choices from new perspectives.</p>
+
+    <h3>The 4 Questions</h3>
+
+    <h4>1. What decision today will still make sense a year from now?</h4>
+    <p>It's easy to make decisions that solve immediate problems but create downstream consequences. This question forces leaders to pause and consider the <strong>durability</strong> of their choices — injecting long-term thinking into short-term chaos.</p>
+    <div class="highlight-box"><p><em>Example: Alana, a senior leader at a consumer brand, resisted cutting sustainability initiatives under cost pressure. By asking this question, she realized those cuts would damage long-term trust with younger customers — so instead she preserved the most visible efforts while restructuring less-impactful ones.</em></p></div>
+
+    <h4>2. If this decision was used as an example of our leadership, what would it teach?</h4>
+    <p>This is a <strong>reframing device</strong>. It asks: What kind of story are we writing with this decision? What would others learn — not just about what we did, but about how we showed up?</p>
+    <div class="highlight-box"><p><em>Example: Raj, a VP at a tech firm, delayed a product launch by two weeks to build in stronger data protections. The company missed a milestone but gained internal trust, external respect, and investor confidence — and that decision became a defining example of leadership with integrity.</em></p></div>
+
+    <h4>3. What if this isn't the storm — what if it's the climate?</h4>
+    <p>Rather than treating volatility as a temporary storm to wait out, this question asks: <strong>What if this is the new normal?</strong> It challenges the instinct to delay or design for an imagined return to stability.</p>
+    <div class="highlight-box"><p><em>Example: Darryl, COO of a consumer goods company, kept hoping vendor problems were temporary. Once asked this question, he saw a vendor that could no longer scale with them. He launched a dual-track plan — onboarding a second vendor while giving the current one a 90-day improvement window.</em></p></div>
+
+    <h4>4. What's the cost of waiting?</h4>
+    <p>In volatile environments, the pursuit of perfect clarity often conceals a hidden cost: <strong>the cost of inaction</strong>. This question shifts the lens from fear-based delay to opportunity-focused action.</p>
+    <div class="highlight-box"><p><em>Example: Monica, a chief strategy officer, was waiting for a stable market before hiring a senior marketing officer. By asking "What's the cost of waiting?" her team uncovered risks: losing candidates, losing momentum, missing customers. They moved ahead with the hire — with eyes wide open.</em></p></div>
+
+    <h3>Key Takeaway</h3>
+    <p>In today's perma-crisis world, waiting for stability is like waiting for a train that's never coming. These four questions reveal faulty assumptions, spotlight hidden opportunities, and help you focus on what's within your control.</p>
+    <p><em>"Strategic decision-making isn't about having all the answers; it's about asking the questions that move you toward wiser, more resilient outcomes."</em></p>
+  </div>
+
+  <!-- ARTICLE 1: Strategy Glossary -->
+  <div class="article" id="article-1">
+    <h2>The Definitive HBR Strategy Glossary</h2>
+    <div class="meta">HBR Editors · Harvard Business Review · July 2025</div>
+    <p>40+ classic strategic concepts from HBR, from "adjacency expansion" to "value stick." Each with the article it originated in.</p>
+
+    <div class="glossary-letter">A</div>
+    <div class="glossary-entry">
+      <div class="glossary-term">Adjacency Expansion</div>
+      <div class="glossary-def">Sustained, profitable growth when a company expands into an adjacent space. Successful companies apply rigorous screens before moving and study their customers' economics carefully.</div>
+      <div class="glossary-source">Zook & Allen, "Growth Outside the Core" (2003)</div>
+    </div>
+
+    <div class="glossary-letter">B</div>
+    <div class="glossary-entry">
+      <div class="glossary-term">Balanced Scorecard</div>
+      <div class="glossary-def">A set of measures giving managers a fast but comprehensive view across four perspectives: Customer, Internal, Innovation & Learning, and Financial.</div>
+      <div class="glossary-source">Kaplan & Norton (1992)</div>
+    </div>
+    <div class="glossary-entry">
+      <div class="glossary-term">Big-Bang Disruption</div>
+      <div class="glossary-def">When an innovation beats incumbents on both price AND quality from the start. Examples: free navigation apps that destroyed TomTom and Garmin overnight.</div>
+      <div class="glossary-source">Downes & Nunes (2013)</div>
+    </div>
+    <div class="glossary-entry">
+      <div class="glossary-term">Blue Ocean Strategy</div>
+      <div class="glossary-def">Creating previously unknown market spaces where demand is created rather than fought over. Example: Cirque du Soleil reinvented the circus, making competition irrelevant.</div>
+      <div class="glossary-source">Kim & Mauborgne (2004)</div>
+    </div>
+
+    <div class="glossary-letter">C</div>
+    <div class="glossary-entry">
+      <div class="glossary-term">Core Competencies</div>
+      <div class="glossary-def">The collective learning in an organization — the root system that provides nourishment and stability. Must provide access to wide markets, contribute to customer benefits, and be hard to imitate.</div>
+      <div class="glossary-source">Prahalad & Hamel (1990)</div>
+    </div>
+    <div class="glossary-entry">
+      <div class="glossary-term">Consumption Chain</div>
+      <div class="glossary-def">Customers' entire experience with a product — from realizing they need it to disposing of it. Mapping pain points uncovers differentiation opportunities.</div>
+      <div class="glossary-source">MacMillan & McGrath (1997)</div>
+    </div>
+
+    <div class="glossary-letter">D</div>
+    <div class="glossary-entry">
+      <div class="glossary-term">Disruptive Innovation</div>
+      <div class="glossary-def">Entrants target overlooked segments with inferior but cheaper products, then move upmarket until mainstream customers adopt them. Disruption has occurred when incumbents lose their core market.</div>
+      <div class="glossary-source">Christensen & Bower (1995)</div>
+    </div>
+
+    <div class="glossary-letter">J</div>
+    <div class="glossary-entry">
+      <div class="glossary-term">Jobs to Be Done</div>
+      <div class="glossary-def">When we buy a product, we "hire" it to help us do a job. Jobs have powerful social and emotional dimensions — not just function. The key to innovation is identifying jobs that are poorly performed.</div>
+      <div class="glossary-source">Christensen, Hall, Dillon & Duncan (2016)</div>
+    </div>
+
+    <div class="glossary-letter">P</div>
+    <div class="glossary-entry">
+      <div class="glossary-term">Platform Strategy</div>
+      <div class="glossary-def">Platforms bring together consumers and producers (Uber, Alibaba, Airbnb). The critical asset is the community. Focus shifts from controlling resources to orchestrating them via network effects.</div>
+      <div class="glossary-source">Van Alstyne, Parker & Choudary (2016)</div>
+    </div>
+
+    <div class="glossary-letter">V</div>
+    <div class="glossary-entry">
+      <div class="glossary-term">Value Chain</div>
+      <div class="glossary-def">Activities required to produce and deliver a product. A highly integrated, self-reinforcing value chain is hard to copy because competitors must replicate the whole system.</div>
+      <div class="glossary-source">Porter (2001)</div>
+    </div>
+    <div class="glossary-entry">
+      <div class="glossary-term">Value Stick</div>
+      <div class="glossary-def">A graph showing how companies create value — measured by customers' willingness-to-pay (WTP) and employees'/suppliers' willingness-to-sell (WTS). Enduring financial success comes from creating substantial value for all parties.</div>
+      <div class="glossary-source">Oberholzer-Gee (2021)</div>
+    </div>
+  </div>
+
+  <!-- ARTICLE 2: 5 Types of Wealth -->
+  <div class="article" id="article-2">
+    <h2>The 5 Types of Wealth</h2>
+    <div class="meta">Book Summary — Sahil Bloom</div>
+    <p>Wealth is multi-dimensional. If you obsess over money alone, you'll end up bankrupt in other areas of life. True success comes from building five interconnected types of wealth.</p>
+    <p><strong>財富是多面向的。</strong>若你只專注在金錢，最終會在生活的其他領域破產。真正的成功來自於建立五種相互連結的財富。</p>
+
+    <div class="wealth-grid">
+      <div class="wealth-card w1">
+        <h4>Type 1</h4>
+        <h3>⏰ Time Wealth</h3>
+        <p>The freedom to control your time and spend it on what truly matters. Your time is finite — protect your calendar, say no more often.</p>
+        <p class="zh">能自由掌控時間，並將其花在真正重要的事上。</p>
+      </div>
+      <div class="wealth-card w2">
+        <h4>Type 2</h4>
+        <h3>🤝 Social Wealth</h3>
+        <p>Relationships, community, and reputation. A supportive network can open more doors than money ever will.</p>
+        <p class="zh">人際關係、社群與聲譽。有支持的網絡比金錢能打開更多機會之門。</p>
+      </div>
+      <div class="wealth-card w3">
+        <h4>Type 3</h4>
+        <h3>🧠 Mental Wealth</h3>
+        <p>Curiosity, creativity, learning, and emotional resilience. A sharp, curious mind fuels long-term growth and happiness.</p>
+        <p class="zh">好奇心、創造力、學習能力與情緒韌性。</p>
+      </div>
+      <div class="wealth-card w4">
+        <h4>Type 4</h4>
+        <h3>💪 Physical Wealth</h3>
+        <p>Health, vitality, and physical capability. Without health, all other types of wealth lose value.</p>
+        <p class="zh">健康、活力與身體機能。沒有健康，其他一切財富都會失去價值。</p>
+      </div>
+      <div class="wealth-card w5">
+        <h4>Type 5</h4>
+        <h3>💰 Financial Wealth</h3>
+        <p>Money enables freedom, but "enough" is personal — avoid lifestyle creep. Define your number, live below your means.</p>
+        <p class="zh">金錢能帶來自由，但「足夠」是個人化的概念，需避免生活膨脹。</p>
+      </div>
+    </div>
+
+    <h3>Overarching Lessons / 整體啟示</h3>
+    <div class="bilingual-block">
+      <div class="en">
+        <p><strong>Balance is the goal</strong> — neglect one wealth type and the others will eventually suffer.</p>
+        <p><strong>Life is seasonal</strong> — at different life stages, certain types of wealth will naturally take priority.</p>
+        <p><strong>Compounding applies to all wealth types</strong> — small, consistent investments in each area grow over time.</p>
+      </div>
+      <div class="zh">
+        <p><strong>平衡是目標</strong> — 忽視任何一種財富，其他領域最終會受影響。</p>
+        <p><strong>人生有季節性</strong> — 不同階段，某些財富會自然優先。</p>
+        <p><strong>複利原則適用於所有財富類型</strong> — 在各領域持續的小投入會隨時間累積成大成果。</p>
+      </div>
+    </div>
+
+    <h3>Practical Takeaways / 實用重點</h3>
+    <ul>
+      <li>Audit your current "wealth portfolio" — score yourself in each category.</li>
+      <li>Identify your weakest wealth type and take daily actions to improve it.</li>
+      <li>Remember: <em>true wealth is living a life you don't need a vacation from.</em></li>
+    </ul>
+  </div>
+
+  <!-- ARTICLE 3: F&B Discussion -->
+  <div class="article" id="article-3">
+    <h2>🍔 Food &amp; Beverage Industry</h2>
+    <div class="meta">Follow-Up Discussion Questions</div>
+    <p>These questions connect <strong>Blue Ocean Strategy</strong> and <strong>Big-Bang Disruption</strong> to the real world of food and beverage businesses. Practice answering in English!</p>
+    <div style="margin-top:24px;">
+      <div class="glossary-entry">
+        <div class="glossary-term">Blue Ocean (recap)</div>
+        <div class="glossary-def">Creating new, uncontested market space where demand is invented, not competed for. Example: Starbucks turning coffee into a lifestyle experience.</div>
+      </div>
+      <div class="glossary-entry">
+        <div class="glossary-term">Big-Bang Disruption (recap)</div>
+        <div class="glossary-def">An innovation that beats incumbents on both price AND quality simultaneously, spreading instantly. Example: Free GPS apps replacing dedicated GPS devices overnight.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DISCUSSION -->
+<div id="discussion" class="section">
+  <h2 style="margin-bottom:8px;font-size:1.4rem;">Discussion Practice</h2>
+  <p style="color:var(--muted);font-size:.9rem;margin-bottom:28px;">Food &amp; Beverage Industry · Blue Ocean &amp; Big-Bang Disruption · Write your answers below!</p>
+
+  <div id="qCards"></div>
+</div>
+
+<script>
+// ============================================================
+// DATA
+// ============================================================
+const lessons = [
+  {
+    date: "Nov 5, 2025",
+    topic: "Business & Workplace",
+    words: [
+      { en: "2 phases", ex: "The interview process consists of 2 phases: an online test and a panel interview.", cn: "兩個階段", cnEx: "面試流程分為兩個階段：線上測驗與小組面談。", tag: "Interviews" },
+      { en: "3 judges", ex: "There are 3 judges evaluating the candidates' communication and teamwork skills.", cn: "三位評審", cnEx: "有三位評審負責評估應試者的溝通與團隊能力。", tag: "Interviews" },
+      { en: "not a very formal interview", ex: "It's not a very formal interview, so just relax and be yourself.", cn: "不是很正式的面試", cnEx: "這不是很正式的面試，放輕鬆、做自己就好。", tag: "Interviews" },
+      { en: "put on a persona", ex: "Some applicants put on a confident persona to make a better impression.", cn: "表現出某種形象", cnEx: "有些應試者會刻意表現出自信的樣子以留下好印象。", tag: "Interviews" },
+      { en: "admit the candidates", ex: "If they admit the candidates, the results will be announced next week.", cn: "錄取應試者", cnEx: "若錄取這些應試者，結果將於下週公布。", tag: "Interviews" },
+      { en: "not required", ex: "A cover letter is recommended but not required.", cn: "非必須", cnEx: "建議附上求職信，但非必須。", tag: "Interviews" },
+      { en: "if you are qualified", ex: "If you are qualified, the HR team will contact you for the next round.", cn: "若你符合資格", cnEx: "若你符合資格，人資部門會聯絡你進行下一輪面試。", tag: "Interviews" },
+      { en: "mislead", ex: "The advertisement misled customers into thinking the product was handmade.", cn: "誤導", cnEx: "這則廣告誤導了消費者，讓他們以為產品是手工製作的。", tag: "Interviews" },
+      { en: "got invitations from different branches", ex: "She got invitations from different branches after presenting her proposal.", cn: "收到不同分公司的邀請", cnEx: "她提案後收到了不同分公司的邀請。", tag: "Interviews" },
+      { en: "collaborate with others", ex: "To succeed in this company, you need to collaborate with others effectively.", cn: "與他人合作", cnEx: "要在這間公司成功，你必須能有效地與他人合作。", tag: "Teamwork" },
+      { en: "too intentionally", ex: "He acted too intentionally, which made his behavior seem insincere.", cn: "太過刻意", cnEx: "他的行為太過刻意，讓人覺得不真誠。", tag: "Teamwork" },
+      { en: "family asset", ex: "The business started as a small family asset and grew into a national brand.", cn: "家庭資產", cnEx: "這家公司最初是家庭資產，如今發展成全國性品牌。", tag: "Assets" },
+      { en: "cultural asset", ex: "Traditional craftsmanship is considered a valuable cultural asset.", cn: "文化資產", cnEx: "傳統手工藝被視為珍貴的文化資產。", tag: "Assets" },
+      { en: "organize your thoughts", ex: "Before presenting, take a moment to organize your thoughts clearly.", cn: "整理思緒", cnEx: "簡報前先花點時間整理思緒。", tag: "Assets" },
+      { en: "logical", ex: "Your reasoning is logical and easy to follow.", cn: "有邏輯的", cnEx: "你的推理很有邏輯，讓人容易理解。", tag: "Assets" },
+      { en: "scaling", ex: "The startup is focusing on scaling its operations in Asia.", cn: "擴張規模", cnEx: "這家新創公司正著重於在亞洲擴張營運規模。", tag: "Assets" },
+      { en: "high school student", ex: "As a high school student, she already shows strong leadership potential.", cn: "高中生", cnEx: "她還是高中生時就展現出強大的領導潛力。", tag: "Education" },
+      { en: "at a similar age", ex: "They're at a similar age, so they quickly became friends.", cn: "年紀相仿", cnEx: "他們年紀相仿，很快就成了朋友。", tag: "Education" },
+      { en: "systematic", ex: "The company needs a more systematic approach to quality control.", cn: "有系統的", cnEx: "公司需要更有系統的品質管理方式。", tag: "Business" },
+      { en: "run business with instincts", ex: "Many small business owners run their business with instincts rather than data.", cn: "憑直覺經營", cnEx: "許多小企業主憑直覺經營，而非依據數據。", tag: "Business" },
+      { en: "local brands", ex: "Local brands are becoming more popular due to their authenticity.", cn: "在地品牌", cnEx: "當地品牌因真實與文化連結而越來越受歡迎。", tag: "Business" },
+      { en: "keep the uniqueness", ex: "It's important for a brand to keep the uniqueness that sets it apart.", cn: "保持獨特性", cnEx: "品牌必須保持自身獨特性，才能脫穎而出。", tag: "Business" },
+      { en: "lose the uniqueness", ex: "When a brand expands too fast, it may lose the uniqueness that customers love.", cn: "失去獨特性", cnEx: "品牌擴張太快時，可能會失去原本吸引顧客的特色。", tag: "Business" },
+      { en: "give a raise", ex: "The company decided to give a raise to top-performing employees.", cn: "加薪", cnEx: "公司決定給表現優異的員工加薪。", tag: "Business" },
+      { en: "satisfy their needs", ex: "Successful products are designed to satisfy their customers' needs.", cn: "滿足需求", cnEx: "成功的產品是為了滿足顧客需求而設計的。", tag: "Business" },
+    ]
+  },
+  {
+    date: "Nov 19, 2025",
+    topic: "Work & Growth",
+    words: [
+      { en: "alumni", ex: "Many alumni returned to school for the annual event.", cn: "校友", cnEx: "許多校友回到學校參加年度活動。", tag: "Social" },
+      { en: "irregularly", ex: "He joins our team meetings irregularly.", cn: "不定期地", cnEx: "他不定期參加我們的團隊會議。", tag: "Social" },
+      { en: "got admitted", ex: "She got admitted to her dream university last week.", cn: "被錄取", cnEx: "她上週被夢想中的大學錄取。", tag: "Social" },
+      { en: "gathering", ex: "We had a small gathering with old classmates.", cn: "聚會", cnEx: "我們和老同學辦了一個小聚會。", tag: "Social" },
+      { en: "show up in an event", ex: "More people showed up in the event than we expected.", cn: "出現在活動上", cnEx: "出現在活動上的人比我們預期的還多。", tag: "Social" },
+      { en: "sentimental", ex: "I get sentimental when I look at old photos.", cn: "感性的、充滿情感的", cnEx: "我看著舊照片時會變得感性。", tag: "Social" },
+      { en: "inevitable", ex: "Change is inevitable when a company grows.", cn: "不可避免的", cnEx: "當公司成長時，變化是不可避免的。", tag: "Concepts" },
+      { en: "have better concepts", ex: "The new interns seem to have better concepts about teamwork.", cn: "有更好的觀念", cnEx: "新實習生在團隊合作方面的觀念似乎更好。", tag: "Concepts" },
+      { en: "stakeholder", ex: "We must communicate clearly with every stakeholder before launching the project.", cn: "利害關係人", cnEx: "在專案開始前，我們必須清楚與每位利害關係人溝通。", tag: "Business" },
+      { en: "stimulate", ex: "This training is designed to stimulate creative thinking.", cn: "刺激、激發", cnEx: "這個訓練是為了刺激創意思考。", tag: "Business" },
+      { en: "trial period", ex: "You can test the software during the 14-day trial period.", cn: "試用期", cnEx: "你可以在14天的試用期內測試這個軟體。", tag: "Business" },
+      { en: "probation", ex: "She is still on probation, so she wants to perform well.", cn: "試用期（職場）", cnEx: "她還在試用期，所以她想表現好一點。", tag: "Business" },
+      { en: "unique strength", ex: "His unique strength is solving problems quickly.", cn: "獨特強項", cnEx: "他的獨特強項是快速解決問題。", tag: "Business" },
+      { en: "business model", ex: "Their business model focuses on subscription services.", cn: "商業模式", cnEx: "他們的商業模式以訂閱服務為核心。", tag: "Business" },
+      { en: "holy grail", ex: "For many startups, stable cash flow is the holy grail.", cn: "聖杯（最終目標）", cnEx: "對許多新創來說，穩定的現金流就是聖杯。", tag: "Business" },
+      { en: "the most up-to-date tech", ex: "Our team always tries to use the most up-to-date tech tools.", cn: "最新技術", cnEx: "我們團隊總是嘗試使用最新的技術工具。", tag: "Business" },
+      { en: "preference", ex: "Everyone has a different preference for work style.", cn: "偏好", cnEx: "每個人對工作方式都有不同偏好。", tag: "Work" },
+      { en: "add human touch to the service", ex: "We added a human touch to the service by sending personalized messages.", cn: "加入人情味", cnEx: "我們透過發送個人化訊息，為服務加入人情味。", tag: "Work" },
+      { en: "repurchase rate", ex: "Offering better customer support can increase the repurchase rate.", cn: "回購率", cnEx: "提供更好的客戶支援可以提高回購率。", tag: "Work" },
+      { en: "meeting minutes", ex: "She sent the meeting minutes right after the discussion.", cn: "會議記錄", cnEx: "她在會議後立刻寄出了會議記錄。", tag: "Work" },
+      { en: "marketing materials", ex: "The marketing team is preparing new marketing materials for the campaign.", cn: "行銷素材", cnEx: "行銷團隊正在為活動準備新的行銷素材。", tag: "Work" },
+      { en: "graphic designer", ex: "The graphic designer helped us create a clean and modern brochure.", cn: "平面設計師", cnEx: "平面設計師幫我們製作了簡潔又現代的型錄。", tag: "Work" },
+    ]
+  },
+  {
+    date: "Jan 21, 2026",
+    topic: "Health & Travel",
+    words: [
+      { en: "exercise addiction", ex: "Some people develop exercise addiction and never take rest days.", cn: "運動成癮", cnEx: "有些人會產生運動成癮，從不安排休息日。", tag: "Health" },
+      { en: "be physically prepared", ex: "You need to be physically prepared before a marathon.", cn: "身體上做好準備", cnEx: "馬拉松前必須做好身體準備。", tag: "Health" },
+      { en: "reframe my mindset", ex: "I try to reframe my mindset when I face stress.", cn: "重新調整思維方式", cnEx: "當面對壓力時，我會重新調整自己的心態。", tag: "Health" },
+      { en: "self-discipline", ex: "Self-discipline helps people build long-term habits.", cn: "自律", cnEx: "自律能幫助人建立長期習慣。", tag: "Health" },
+      { en: "sense of guilt", ex: "I felt a sense of guilt when I skipped training.", cn: "罪惡感", cnEx: "當我翹掉訓練時，我感到一點罪惡感。", tag: "Health" },
+      { en: "go jogging", ex: "I usually go jogging in the morning.", cn: "去慢跑", cnEx: "我通常早上去慢跑。", tag: "Health" },
+      { en: "my legs feel numb", ex: "After sitting too long, my legs feel numb.", cn: "我的腿感覺麻了", cnEx: "坐太久後，我的腿會發麻。", tag: "Health" },
+      { en: "nervous system", ex: "Exercise improves the nervous system.", cn: "神經系統", cnEx: "運動能改善神經系統運作。", tag: "Health" },
+      { en: "resting heart rate", ex: "My resting heart rate is lower after regular training.", cn: "靜止心率", cnEx: "規律訓練後，我的靜止心率降低了。", tag: "Health" },
+      { en: "working style", ex: "Everyone has a different working style.", cn: "工作風格", cnEx: "每個人都有不同的工作風格。", tag: "Lifestyle" },
+      { en: "digital nomad", ex: "Many digital nomads work while traveling.", cn: "數位遊牧族", cnEx: "許多數位遊牧族邊旅行邊工作。", tag: "Lifestyle" },
+      { en: "peace of mind", ex: "Good planning gives me peace of mind.", cn: "安心、內心平靜", cnEx: "良好的規劃讓我感到安心。", tag: "Lifestyle" },
+      { en: "the rhythm of life", ex: "Travel helps me slow down the rhythm of life.", cn: "生活節奏", cnEx: "旅行幫助我放慢生活節奏。", tag: "Lifestyle" },
+      { en: "emotionally exhausted", ex: "I felt emotionally exhausted after a busy week.", cn: "情緒耗竭", cnEx: "忙碌的一週後，我感到情緒很疲累。", tag: "Lifestyle" },
+      { en: "the purpose of this trip", ex: "The purpose of this trip is to relax and reflect.", cn: "這趟旅行的目的", cnEx: "這趟旅行的目的是放鬆與反思。", tag: "Travel" },
+      { en: "public transit", ex: "I take public transit to work every day.", cn: "大眾運輸", cnEx: "我每天搭大眾運輸上班。", tag: "Travel" },
+      { en: "itinerary", ex: "The travel agency prepared a detailed itinerary.", cn: "行程表", cnEx: "旅行社準備了一份詳細的行程表。", tag: "Travel" },
+      { en: "go backpacking", ex: "I want to go backpacking in Japan.", cn: "背包旅行", cnEx: "我想去日本背包旅行。", tag: "Travel" },
+      { en: "travel agency / tour group", ex: "We booked the trip through a travel agency.", cn: "旅行社 / 旅行團", cnEx: "我們透過旅行社訂行程。", tag: "Travel" },
+      { en: "a rare opportunity", ex: "This is a rare opportunity to study abroad.", cn: "難得的機會", cnEx: "這是難得的出國讀書機會。", tag: "Travel" },
+      { en: "the optimal number of people", ex: "Five is the optimal number of people for this activity.", cn: "最佳人數", cnEx: "五個人是這個活動的最佳人數。", tag: "Travel" },
+      { en: "to process the emotions", ex: "Journaling helps me process my emotions.", cn: "處理情緒", cnEx: "寫日記幫助我處理情緒。", tag: "Mindset" },
+      { en: "self-reflection", ex: "Self-reflection improves personal growth.", cn: "自我反思", cnEx: "自我反思能促進個人成長。", tag: "Mindset" },
+      { en: "make spontaneous decisions", ex: "Sometimes it's fun to make spontaneous decisions.", cn: "做即興決定", cnEx: "有時做即興決定很有趣。", tag: "Mindset" },
+      { en: "back and forth between Taichung and Taipei", ex: "I travel back and forth between Taichung and Taipei for work.", cn: "台中與台北來回奔波", cnEx: "我因工作常在台中與台北之間來回奔波。", tag: "Travel" },
+    ]
+  }
+];
+
+const questions = [
+  "Can you think of a food or beverage company that created a blue ocean by redefining what people expect from dining? (e.g., Starbucks turning coffee into a lifestyle)",
+  "How could a sudden Big-Bang disruption change the fast-food industry overnight — for example, lab-grown meat or AI-powered ordering?",
+  "If a restaurant wants to create its own blue ocean, should it focus on menu innovation (new dishes), customer experience (unique dining style), or technology (apps, delivery platforms)? Why?",
+  "In the beverage industry, energy drinks like Red Bull created a blue ocean by inventing a new category. What other new beverage categories might emerge in the future?",
+  "Imagine a Big-Bang disruption in food delivery — like drones delivering meals in under 10 minutes. How would traditional delivery companies compete?",
+  "How might cultural trends (veganism, sustainability, functional foods) open up new blue oceans in the F&B industry?",
+  "Do you think food & beverage businesses should focus more on gradual innovation (blue ocean) or prepare for sudden disruptions (big-bang)? Why?"
+];
+
+// ============================================================
+// STATE
+// ============================================================
+let currentLesson = 0;
+let showChinese = false;
+let isListView = false;
+let seenCards = new Set();
+let currentFilter = '';
+
+// ============================================================
+// INIT
+// ============================================================
+window.onload = () => {
+  renderVocab();
+  renderDiscussion();
+};
+
+function showSection(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('visible'));
+  document.getElementById(id).classList.add('visible');
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  const idx = ['home','vocab','reading','discussion'].indexOf(id);
+  document.querySelectorAll('nav button')[idx].classList.add('active');
+}
+
+// ============================================================
+// VOCAB
+// ============================================================
+function setLesson(idx, btn) {
+  currentLesson = idx;
+  seenCards = new Set();
+  currentFilter = '';
+  document.querySelector('.search-box').value = '';
+  document.querySelectorAll('.lesson-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderVocab();
+}
+
+function renderVocab() {
+  const words = lessons[currentLesson].words;
+  const grid = document.getElementById('vocabGrid');
+  const filtered = words.filter(w =>
+    !currentFilter ||
+    w.en.toLowerCase().includes(currentFilter) ||
+    w.cn.includes(currentFilter) ||
+    w.ex.toLowerCase().includes(currentFilter)
+  );
+
+  updateProgress();
+
+  grid.innerHTML = filtered.map((w, i) => {
+    const realIdx = words.indexOf(w);
+    const flipped = seenCards.has(realIdx) || showChinese;
+    return `
+    <div class="card-wrap${flipped ? ' flipped' : ''}" onclick="flipCard(this, ${realIdx})">
+      <div class="card-inner">
+        <div class="card-front">
+          <span class="card-num">${realIdx + 1}</span>
+          <span class="card-tag">${w.tag}</span>
+          <div class="card-en">${w.en}</div>
+          <div class="card-ex">"${w.ex}"</div>
+        </div>
+        <div class="card-back">
+          <span class="card-num" style="color:rgba(255,255,255,.6)">${realIdx + 1}</span>
+          <div class="card-cn-big">${w.cn}</div>
+          <div class="card-cn-ex">${w.cnEx}</div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function flipCard(el, idx) {
+  el.classList.toggle('flipped');
+  if (el.classList.contains('flipped')) {
+    seenCards.add(idx);
+    updateProgress();
+  }
+}
+
+function updateProgress() {
+  const total = lessons[currentLesson].words.length;
+  const seen = seenCards.size;
+  document.getElementById('progressText').textContent = `${total} words · ${seen} revealed`;
+  document.getElementById('progressFill').style.width = total ? (seen / total * 100) + '%' : '0%';
+}
+
+function toggleChinese(btn) {
+  showChinese = !showChinese;
+  btn.classList.toggle('on', showChinese);
+  btn.textContent = showChinese ? '🇹🇼 Hide Chinese' : '🇹🇼 Show Chinese';
+  if (showChinese) {
+    lessons[currentLesson].words.forEach((_, i) => seenCards.add(i));
+  }
+  renderVocab();
+}
+
+function flipAll() {
+  const cards = document.querySelectorAll('.card-wrap');
+  const anyUnflipped = [...cards].some(c => !c.classList.contains('flipped'));
+  cards.forEach((c, i) => {
+    if (anyUnflipped) { c.classList.add('flipped'); seenCards.add(i); }
+    else c.classList.remove('flipped');
+  });
+  if (!anyUnflipped) seenCards.clear();
+  updateProgress();
+}
+
+function setView(v) {
+  isListView = v === 'list';
+  document.getElementById('vocabGrid').classList.toggle('list-mode', isListView);
+  document.getElementById('gridBtn').classList.toggle('active', !isListView);
+  document.getElementById('listBtn').classList.toggle('active', isListView);
+}
+
+function filterCards(val) {
+  currentFilter = val.toLowerCase();
+  renderVocab();
+}
+
+// ============================================================
+// READING
+// ============================================================
+function setArticle(idx, btn) {
+  document.querySelectorAll('.article').forEach(a => a.classList.remove('visible'));
+  document.getElementById('article-' + idx).classList.add('visible');
+  document.querySelectorAll('.reading-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// ============================================================
+// DISCUSSION
+// ============================================================
+function renderDiscussion() {
+  document.getElementById('qCards').innerHTML = questions.map((q, i) => `
+    <div class="q-card">
+      <div class="q-num">Question ${i + 1}</div>
+      <p>${q}</p>
+      <textarea placeholder="Write your answer in English here..." oninput="saveAnswer(${i}, this.value)">${getSavedAnswer(i)}</textarea>
+    </div>
+  `).join('');
+}
+
+function saveAnswer(i, val) {
+  try { localStorage.setItem('q_' + i, val); } catch(e) {}
+}
+function getSavedAnswer(i) {
+  try { return localStorage.getItem('q_' + i) || ''; } catch(e) { return ''; }
+}
+</script>
+</body>
+</html>
